@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>레트로 메신저 덕질 타자 게임</title>
+  <style>
+    :root {
+      --bg-desk: #5c7082;
+      --win-bg: #cfd8e0;
+      --win-light: #e7edf2;
+      --win-dark: #7d8f9f;
+      --win-darker: #465563;
+      --title-bg: #4b657d;
+      --title-text: #f3f6f9;
+      --chat-bg: #eef2f5;
+      --bubble-in: #dce4ec;
+      --bubble-out: #c8d8e6;
+      --ink: #24303c;
+      --muted: #5d6e7e;
+      --ok: #376e5a;
+      --err: #9e4747;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-desk);
+      color: var(--ink);
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .window {
+      width: 100%;
+      max-width: 820px;
+      background: var(--win-bg);
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker);
+      border-bottom: 2px solid var(--win-darker);
+      box-shadow: 4px 4px 0 rgba(25, 34, 43, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .titlebar {
+      background: var(--title-bg);
+      color: var(--title-text);
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .toolbar {
+      background: var(--win-bg);
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--win-dark);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .btn {
+      background: var(--win-bg);
+      color: var(--ink);
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker);
+      border-bottom: 2px solid var(--win-darker);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:active {
+      border-top: 2px solid var(--win-darker);
+      border-left: 2px solid var(--win-darker);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+    }
+
+    .btn-primary {
+      background: #9fb4c7;
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .screen {
+      padding: 14px;
+      background: var(--chat-bg);
+      border-top: 2px solid var(--win-dark);
+      border-left: 2px solid var(--win-dark);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      margin: 10px;
+    }
+
+    .start-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .tone-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tone-btn {
+      background: #dfe7ee;
+      color: var(--ink);
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-darker);
+      border-bottom: 2px solid var(--win-darker);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tone-btn.active {
+      background: #8da6bd;
+      color: #16202a;
+      border-top: 2px solid var(--win-darker);
+      border-left: 2px solid var(--win-darker);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: #ffffff;
+      color: var(--ink);
+      border-top: 2px solid var(--win-darker);
+      border-left: 2px solid var(--win-darker);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .row input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .note-box {
+      background: var(--bubble-in);
+      border: 1px solid var(--win-dark);
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .target-card {
+      background: #ffffff;
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-dark);
+      border-bottom: 2px solid var(--win-dark);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .target-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .target-text {
+      font-size: 17px;
+      line-height: 1.6;
+      letter-spacing: 0.2px;
+      word-break: keep-all;
+    }
+
+    .ch-ok { color: var(--ok); font-weight: 700; }
+    .ch-err { color: var(--err); background: #f5dcdc; text-decoration: underline; }
+    .ch-cur { background: #d6e2ec; }
+
+    .continue-box {
+      background: #e3ebf2;
+      border: 2px solid var(--win-dark);
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .continue-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .chat-log {
+      max-height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--win-dark);
+      font-size: 12px;
+    }
+
+    .bubble {
+      padding: 6px 10px;
+      border: 1px solid var(--win-dark);
+      max-width: 90%;
+    }
+
+    .bubble.out {
+      background: var(--bubble-out);
+      align-self: flex-end;
+    }
+
+    .bubble.in {
+      background: var(--bubble-in);
+      align-self: flex-start;
+    }
+
+    .rank-table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    table.rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      font-size: 12px;
+    }
+
+    table.rank-table th,
+    table.rank-table td {
+      border: 1px solid var(--win-dark);
+      padding: 7px 8px;
+      text-align: left;
+    }
+
+    table.rank-table th {
+      background: #dce4ec;
+      font-weight: 700;
+    }
+
+    .editor {
+      display: none;
+      margin: 0 10px 10px;
+      padding: 12px;
+      background: var(--win-bg);
+      border: 1px solid var(--win-dark);
+    }
+
+    .editor.open { display: block; }
+
+    .editor textarea {
+      min-height: 120px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 8px 0;
+    }
+
+    .statusbar {
+      background: var(--win-bg);
+      border-top: 1px solid var(--win-light);
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <div class="titlebar">
+      <span>RETRO-CHAT // 관심사 따라 적기</span>
+      <span>[ _ ][ □ ][ × ]</span>
+    </div>
+
+    <div class="toolbar">
+      <div class="stats">
+        <span>주제: <span id="statTopic">-</span></span>
+        <span>말투: <span id="statTone">-</span></span>
+        <span>진행: <span id="statProg">0/0</span></span>
+        <span>타수: <span id="statCpm">0</span>타/분</span>
+        <span>정확도: <span id="statAcc">100%</span></span>
+      </div>
+      <div class="row" style="gap: 6px;">
+        <button class="btn" id="btnShowRank" type="button">등수표 보기</button>
+        <button class="btn" id="btnToggleEditor" type="button">문장 편집/추가</button>
+        <button class="btn" id="btnReset" type="button">처음으로</button>
+      </div>
+    </div>
+
+    <div class="screen" id="startScreen">
+      <div class="start-box">
+        <div>
+          <span class="field-label">1단계: 어떤 말투로 할까요?</span>
+          <div class="tone-group" id="toneGroup">
+            <button type="button" class="tone-btn active" data-tone="ju">주접</button>
+            <button type="button" class="tone-btn" data-tone="friendly">친근한</button>
+            <button type="button" class="tone-btn" data-tone="calm">차분한</button>
+            <button type="button" class="tone-btn" data-tone="short">짧은 리액션</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="interestInput">2단계: 오늘 이야기하고 싶은 관심사를 적어보세요.</label>
+          <div class="row">
+            <input id="interestInput" type="text" maxlength="40" placeholder="예: 책, 아이돌, 그림, 게임... (사람 이름이면 더 좋고)" />
+            <button class="btn btn-primary" id="btnStart" type="button">게임 시작</button>
+          </div>
+        </div>
+
+        <div class="hint">
+          선택한 말투에 맞춰 문장을 무작위로 출제합니다. Firebase 무료 Realtime Database를 연결하면 친구들과 공용 등수표를 사용할 수 있어요.
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="gameScreen" style="display: none;">
+      <div class="note-box" id="researchNote"></div>
+
+      <div class="target-card">
+        <div class="target-meta">
+          <span>따라 적기 문장</span>
+          <span id="lineStatus">대기 중</span>
+        </div>
+        <div class="target-text" id="targetDisplay"></div>
+      </div>
+
+      <input id="typeInput" type="text" placeholder="위 문장을 보고 그대로 입력한 뒤 Enter를 누르세요." autocomplete="off" autocapitalize="off" spellcheck="false" />
+
+      <div class="continue-box" id="continueBox" style="display: none;">
+        <div class="continue-title">준비된 문장이 끝났어요! 약간 더 할까요?</div>
+        <div class="hint">
+          '약간 더 하기'를 누르면 같은 관심사·말투로 새 문장이 이어집니다. '진짜 끝내기'를 누르면 타수 기준으로 등수를 매깁니다.
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btnMoreLines" type="button">약간 더 하기 (+8문장)</button>
+          <button class="btn" id="btnReallyEnd" type="button">진짜 끝내기 (등수 기록)</button>
+        </div>
+      </div>
+
+      <div class="chat-log" id="chatLog"></div>
+    </div>
+
+    <div class="screen" id="resultScreen" style="display: none;">
+      <div class="note-box" id="finalSummary"></div>
+
+      <div>
+        <label class="field-label" for="nicknameInput">등수표에 남길 닉네임 (비워두면 '익명'으로 기록, 실명·연락처는 입력하지 마세요)</label>
+        <div class="row">
+          <input id="nicknameInput" type="text" maxlength="16" placeholder="닉네임 입력 (미입력 시 익명)" />
+          <button class="btn btn-primary" id="btnSaveScore" type="button">이 기록으로 등수 등록</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div class="row" style="justify-content: space-between; margin-bottom: 6px;">
+          <span class="field-label" style="margin: 0;">플레이어 타수 등수표 (높은 타수 순)</span>
+          <div class="row" style="gap: 6px;">
+            <button class="btn" id="btnRefreshRank" type="button">새로고침</button>
+            <button class="btn" id="btnPlayAgainSame" type="button">새 판 시작하기</button>
+          </div>
+        </div>
+        <div class="rank-table-wrap">
+          <table class="rank-table">
+            <thead>
+              <tr>
+                <th>등수</th>
+                <th>닉네임</th>
+                <th>타수(CPM)</th>
+                <th>정확도</th>
+                <th>주제 / 말투</th>
+              </tr>
+            </thead>
+            <tbody id="rankTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="editor" id="editorPanel">
+      <div style="font-size: 12px; font-weight: 700;">문장 목록 (한 줄에 한 문장씩 수정·추가 가능)</div>
+      <textarea id="linesTextarea"></textarea>
+      <div class="row" style="justify-content: flex-end;">
+        <button class="btn btn-primary" id="btnSaveLines" type="button">적용하기</button>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <span id="statusMsg">말투를 고르고 관심사를 입력해 주세요.</span>
+      <span id="storageModeLabel">저장소 확인 중...</span>
+    </div>
+  </div>
+
+  <script>
+    // 공용 등수표 설정
+    // 1) Firebase Console에서 무료 Realtime Database를 생성합니다.
+    // 2) 아래 databaseURL에 데이터베이스 URL을 붙여 넣습니다.
+    // 3) 아래쪽에 안내된 보안 규칙을 Firebase Rules에 설정합니다.
+    // Firebase SDK나 별도 서버 없이 REST API만 사용합니다.
+    const SHARED_DB_CONFIG = {
+      databaseURL: "https://goodmorning-8db2b-default-rtdb.firebaseio.com"
+    };
+
+    const MAX_LEADERBOARD_ROWS = 50;
+
+    const TONE_LABELS = {
+      ju: "주접/과몰입",
+      friendly: "친근한",
+      calm: "차분한",
+      short: "짧은 리액션"
+    };
+
+    const TONE_POOLS = {
+      ju: [
+        "아 진짜 {t} 때문에 오늘 잠 다 잤네, 어떡하지.",
+        "오늘도 {t} 생각하다가 하루가 다 지나가 버렸어.",
+        "솔직히 {t} 이건 반칙이지, 어떻게 안 좋아할 수가 있어.",
+        "가만히 있어도 {t} 관련 아이디어랑 감상이 계속 머릿속에 떠올라.",
+        "{t} 분위기에 젖어들면 다른 일이 손에 안 잡힐 때가 많아.",
+        "결국 {t}은 내 취향 저격 그 자체라서 멈출 수가 없다.",
+        "처음 접했을 때부터 {t} 느낌이 남다르긴 했어, 역시 내 눈은 정확해.",
+        "{t} 한 번 빠지면 출구가 없는 게 진짜 레전드야.",
+        "오늘 하루 {t} 보고 기절할 뻔했잖아, 책임져.",
+        "{t} 앞에서 이성 붙잡는 거 너무 어렵다 진짜."
+      ],
+      friendly: [
+        "친구들이랑 {t} 주제로 수다 떨기 시작하면 밤새도록 얘기할 듯.",
+        "솔직히 {t} 매력 모르는 사람 있으면 한 번만 제대로 봐줬으면 좋겠다.",
+        "너도 {t} 한 번만 제대로 파보면 내 마음 바로 이해할걸?",
+        "주변에 {t} 얘기 나눌 사람만 있으면 하루 종일 신날 것 같아.",
+        "요즘 누가 나한테 관심사 물어보면 제일 먼저 {t}부터 떠올라.",
+        "잠깐만, 방금 {t} 얘기한 거 맞지? 나 할 말 진짜 많은데!",
+        "같이 {t} 보면서 웃고 떠들면 시간 진짜 순삭될 것 같아.",
+        "오늘 {t} 얘기 꺼내줘서 고마워, 바로 텐션 올라갔어!",
+        "{t} 좋아하는 사람들끼리 모이면 진짜 시간 가는 줄 모를걸?",
+        "이거 {t} 좋아하는 사람이라면 무조건 고개 끄덕일 얘기야."
+      ],
+      calm: [
+        "{t} 얘기만 나오면 시간 가는 줄 모르고 빠져들게 된다.",
+        "가만히 들여다볼수록 {t}만의 매력이 선명해지는 기분이야.",
+        "{t}에서 제일 좋은 포인트는 사소한 디테일이 살아 있다는 점이야.",
+        "다른 건 몰라도 {t} 특유의 분위기만큼은 쉽게 대체가 안 돼.",
+        "생각이 복잡할 때 {t}만 떠올려도 기분이 조금 나아지는 것 같아.",
+        "{t}에 대해 하나씩 알아가는 과정 자체가 진짜 재밌어.",
+        "예전보다 {t}가 더 좋아진 이유를 꼽자면 끝도 없을 것 같아.",
+        "조용히 {t}를 떠올리는 시간만으로도 마음이 정돈될 때가 있어.",
+        "{t}의 결을 천천히 따라가 보는 감상이 꽤 오래 남는다.",
+        "거창하지 않아도 {t}가 주는 잔잔한 울림이 참 좋다."
+      ],
+      short: [
+        "{t} never misses.",
+        "역시 {t}, 기대를 저버리지 않아.",
+        "{t} 최고라는 말밖에 안 나온다.",
+        "오늘의 기분도 맑음, 이유는 {t}!",
+        "이럴 때마다 {t} 좋아하길 잘했다는 생각이 들어.",
+        "볼 때마다 새로운 {t}의 매력 포인트 발견 완료.",
+        "잠깐 멍 때려도 결국 {t} 생각으로 돌아오네.",
+        "내 하루의 소소한 행복은 {t} 덕분이야.",
+        "{t}은 진짜 못 참지.",
+        "오늘도 {t} 때문에 웃는다."
+      ]
+    };
+
+    const REACTIONS = {
+      ju: [
+        "완전 과몰입 인정! 주접 게이지 한도 초과 직전이야.",
+        "이건 진짜 심장 부여잡고 칠 만한 문장이지.",
+        "방금 키보드 두드리는 기세에서 진심이 느껴졌어."
+      ],
+      friendly: [
+        "맞아맞아, 나였어도 똑같이 말했을 거야!",
+        "진짜 옆에서 같이 수다 떠는 기분인데?",
+        "그 말 듣고 나니까 나도 {t} 얘기 더 하고 싶어진다."
+      ],
+      calm: [
+        "차분하게 짚어낸 감상이 참 좋네.",
+        "여운이 남는 문장이야.",
+        "천천히 곱씹어 보게 되는 한 줄이었어."
+      ],
+      short: [
+        "딱 떨어지는 한마디!",
+        "짧고 굵게 핵심만 찔렀네.",
+        "바로 공감 완료!"
+      ]
+    };
+
+    const LOCAL_STORAGE_KEY = "retro_chat_typing_leaderboard_v3";
+    const PREFERENCES_KEY = "retro_chat_preferences_v1";
+
+    function normalizeSharedDbUrl(rawUrl) {
+      const trimmed = String(rawUrl || "").trim().replace(/\/+$/, "");
+      if (!trimmed) return "";
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== "https:") return "";
+        return parsed.toString().replace(/\/+$/, "");
+      } catch (e) {
+        return "";
+      }
+    }
+
+    const cleanSharedDbUrl = normalizeSharedDbUrl(SHARED_DB_CONFIG.databaseURL);
+    const hasSharedDb = Boolean(cleanSharedDbUrl);
+
+    let selectedTone = "ju";
+    let topic = "";
+    let lines = [];
+    let idx = 0;
+    let totalTyped = 0;
+    let totalCorrect = 0;
+    let activeTypingMs = 0;
+    let lastInputAt = null;
+    let leaderboard = [];
+
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const toneGroup = document.getElementById("toneGroup");
+    const interestInput = document.getElementById("interestInput");
+    const btnStart = document.getElementById("btnStart");
+    const btnReset = document.getElementById("btnReset");
+    const btnShowRank = document.getElementById("btnShowRank");
+    const btnRefreshRank = document.getElementById("btnRefreshRank");
+    const btnToggleEditor = document.getElementById("btnToggleEditor");
+    const editorPanel = document.getElementById("editorPanel");
+    const linesTextarea = document.getElementById("linesTextarea");
+    const btnSaveLines = document.getElementById("btnSaveLines");
+    const researchNote = document.getElementById("researchNote");
+    const targetDisplay = document.getElementById("targetDisplay");
+    const typeInput = document.getElementById("typeInput");
+    const continueBox = document.getElementById("continueBox");
+    const btnMoreLines = document.getElementById("btnMoreLines");
+    const btnReallyEnd = document.getElementById("btnReallyEnd");
+    const chatLog = document.getElementById("chatLog");
+    const finalSummary = document.getElementById("finalSummary");
+    const nicknameInput = document.getElementById("nicknameInput");
+    const btnSaveScore = document.getElementById("btnSaveScore");
+    const btnPlayAgainSame = document.getElementById("btnPlayAgainSame");
+    const rankTbody = document.getElementById("rankTbody");
+    const statusMsg = document.getElementById("statusMsg");
+    const storageModeLabel = document.getElementById("storageModeLabel");
+
+    function updateStorageLabel() {
+      storageModeLabel.textContent = hasSharedDb
+        ? "공용 등수표 설정됨 · Firebase"
+        : "공용 등수표 설정 필요 · 무료 Firebase 연결";
+    }
+
+    function getSharedDbEndpoint() {
+      return `${cleanSharedDbUrl}/retro_typing_leaderboard.json`;
+    }
+
+    function sanitizeEntry(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const nick = String(raw.nickname || "익명").trim().slice(0, 16) || "익명";
+      const cpm = Math.max(0, Math.min(2000, Math.round(Number(raw.cpm) || 0)));
+      const accuracy = Math.max(0, Math.min(100, Math.round(Number(raw.accuracy) || 0)));
+      const safeTopic = String(raw.topic || "자유 주제").trim().slice(0, 40) || "자유 주제";
+      const safeTone = String(raw.toneLabel || "-").trim().slice(0, 20) || "-";
+      const createdAt = Number(raw.createdAt) || Date.now();
+      return {
+        id: String(raw.id || `${createdAt}_${Math.random().toString(36).slice(2, 7)}`),
+        nickname: nick,
+        cpm,
+        accuracy,
+        topic: safeTopic,
+        toneLabel: safeTone,
+        createdAt
+      };
+    }
+
+    function sortAndTrimEntries(list) {
+      return [...list]
+        .map(sanitizeEntry)
+        .filter(Boolean)
+        .sort((a, b) => b.cpm - a.cpm || b.accuracy - a.accuracy || a.createdAt - b.createdAt)
+        .slice(0, MAX_LEADERBOARD_ROWS);
+    }
+
+    function loadLocalLeaderboard() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return sortAndTrimEntries(Array.isArray(parsed) ? parsed : []);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalLeaderboard(list) {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sortAndTrimEntries(list)));
+      } catch (e) {
+        // 저장 공간 제한 시 무시
+      }
+    }
+
+    async function fetchLeaderboard() {
+      if (!hasSharedDb) {
+        leaderboard = loadLocalLeaderboard();
+        return leaderboard;
+      }
+      try {
+        const res = await fetch(getSharedDbEndpoint(), { cache: "no-store" });
+        if (!res.ok) throw new Error("DB_FETCH_FAILED");
+        const data = await res.json();
+        const items = !data || typeof data !== "object" ? [] : Object.values(data);
+        leaderboard = sortAndTrimEntries(items);
+        saveLocalLeaderboard(leaderboard);
+        return leaderboard;
+      } catch (e) {
+        leaderboard = loadLocalLeaderboard();
+        statusMsg.textContent = "공용 등수표 연결에 실패했습니다. Firebase URL과 보안 규칙을 확인해 주세요. 현재는 이 기기의 임시 기록만 표시합니다.";
+        return leaderboard;
+      }
+    }
+
+    async function postScoreEntry(entry) {
+      const cleanEntry = sanitizeEntry(entry);
+      if (!cleanEntry) return false;
+
+      const nextLocal = sortAndTrimEntries([...loadLocalLeaderboard(), cleanEntry]);
+      saveLocalLeaderboard(nextLocal);
+
+      if (!hasSharedDb) {
+        leaderboard = nextLocal;
+        return true;
+      }
+
+      try {
+        const res = await fetch(getSharedDbEndpoint(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cleanEntry)
+        });
+        if (!res.ok) throw new Error("DB_POST_FAILED");
+        await fetchLeaderboard();
+        return true;
+      } catch (e) {
+        leaderboard = nextLocal;
+        statusMsg.textContent = "공용 등수표 등록에 실패했습니다. 네트워크, Firebase URL, 보안 규칙을 확인해 주세요. 이 기록은 현재 기기에만 임시 저장되었습니다.";
+        return false;
+      }
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickToneLines(rawTopic, toneKey, count = 8) {
+      const clean = rawTopic.trim();
+      const pool = TONE_POOLS[toneKey] || TONE_POOLS.ju;
+      const result = [];
+      while (result.length < count) {
+        const nextBatch = shuffleArray(pool).map((tpl) => tpl.replaceAll("{t}", clean));
+        for (const item of nextBatch) {
+          if (result.length < count) result.push(item);
+        }
+      }
+      return result;
+    }
+
+    function showOnlyScreen(targetScreen) {
+      startScreen.style.display = "none";
+      gameScreen.style.display = "none";
+      resultScreen.style.display = "none";
+      targetScreen.style.display = "block";
+    }
+
+    function startNewGame(rawTopic) {
+      const clean = String(rawTopic || "").trim().slice(0, 40);
+      if (!clean) {
+        statusMsg.textContent = "관심사를 먼저 입력해 주세요.";
+        interestInput.focus();
+        return;
+      }
+
+      topic = clean;
+      lines = pickToneLines(clean, selectedTone, 8);
+      idx = 0;
+      totalTyped = 0;
+      totalCorrect = 0;
+      activeTypingMs = 0;
+      lastInputAt = null;
+      chatLog.innerHTML = "";
+      continueBox.style.display = "none";
+      typeInput.disabled = false;
+      typeInput.value = "";
+
+      researchNote.innerHTML = `<strong>[${TONE_LABELS[selectedTone]} 말투]</strong> "${escapeHtml(clean)}" 주제로 문장 8개를 무작위 섞어서 준비했습니다.`;
+      linesTextarea.value = lines.join("\n");
+
+      showOnlyScreen(gameScreen);
+      renderCurrentLine();
+      updateStats();
+      typeInput.focus();
+      statusMsg.textContent = `"${clean}" (${TONE_LABELS[selectedTone]}) 시작!`;
+    }
+
+    function addMoreLines(count = 8) {
+      const extra = pickToneLines(topic, selectedTone, count);
+      lines = [...lines, ...extra];
+      linesTextarea.value = lines.join("\n");
+      continueBox.style.display = "none";
+      typeInput.disabled = false;
+      typeInput.value = "";
+      lastInputAt = null;
+
+      renderCurrentLine();
+      updateStats();
+      typeInput.focus();
+      statusMsg.textContent = `문장 ${count}개를 더 추가했습니다! 이어서 쳐보세요.`;
+    }
+
+    function getCurrentCpm() {
+      if (totalCorrect === 0 || activeTypingMs < 300) return 0;
+      const minutes = activeTypingMs / 60000;
+      return Math.round(totalCorrect / minutes);
+    }
+
+    function getCurrentAccuracy() {
+      if (totalTyped === 0) return 100;
+      return Math.max(0, Math.round((totalCorrect / totalTyped) * 100));
+    }
+
+    function renderCurrentLine() {
+      if (idx >= lines.length) {
+        targetDisplay.innerHTML = `<strong>이번 세트의 문장을 모두 마쳤습니다!</strong> 아래에서 더 할지, 진짜 끝낼지 선택해 주세요.`;
+        document.getElementById("lineStatus").textContent = "세트 완료";
+        typeInput.disabled = true;
+        continueBox.style.display = "flex";
+        return;
+      }
+
+      const target = lines[idx];
+      const typed = typeInput.value;
+      document.getElementById("lineStatus").textContent = `${idx + 1} / ${lines.length}번째 문장`;
+
+      let html = "";
+      for (let i = 0; i < target.length; i++) {
+        const ch = target[i] === " " ? "&nbsp;" : escapeHtml(target[i]);
+        if (i < typed.length) {
+          if (typed[i] === target[i]) {
+            html += `<span class="ch-ok">${ch}</span>`;
+          } else {
+            html += `<span class="ch-err">${ch}</span>`;
+          }
+        } else if (i === typed.length) {
+          html += `<span class="ch-cur">${ch}</span>`;
+        } else {
+          html += ch;
+        }
+      }
+      targetDisplay.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function appendBubble(cls, text) {
+      const div = document.createElement("div");
+      div.className = `bubble ${cls}`;
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function updateStats() {
+      document.getElementById("statTopic").textContent = topic || "-";
+      document.getElementById("statTone").textContent = topic ? TONE_LABELS[selectedTone] : "-";
+      document.getElementById("statProg").textContent = `${Math.min(idx, lines.length)}/${lines.length}`;
+      document.getElementById("statCpm").textContent = String(getCurrentCpm());
+      document.getElementById("statAcc").textContent = `${getCurrentAccuracy()}%`;
+    }
+
+    function recordActiveTypingTime() {
+      const now = Date.now();
+      if (lastInputAt !== null) {
+        const delta = now - lastInputAt;
+        activeTypingMs += Math.min(delta, 3000);
+      }
+      lastInputAt = now;
+    }
+
+    function submitLine() {
+      if (idx >= lines.length || typeInput.disabled) return;
+      const target = lines[idx];
+      const typed = typeInput.value;
+      if (!typed.trim()) return;
+
+      recordActiveTypingTime();
+
+      let matched = 0;
+      const compareLen = Math.max(target.length, typed.length);
+      for (let i = 0; i < compareLen; i++) {
+        if (typed[i] === target[i]) matched++;
+      }
+      totalTyped += compareLen;
+      totalCorrect += matched;
+
+      const lineAcc = Math.round((matched / compareLen) * 100);
+      appendBubble("out", `${typed}  (일치도 ${lineAcc}%)`);
+
+      const pool = REACTIONS[selectedTone] || REACTIONS.ju;
+      const rawReply = pool[Math.floor(Math.random() * pool.length)];
+      appendBubble("in", rawReply.replaceAll("{t}", topic));
+
+      idx++;
+      typeInput.value = "";
+      lastInputAt = null;
+      renderCurrentLine();
+      updateStats();
+    }
+
+    async function finishGameReally() {
+      typeInput.disabled = true;
+      continueBox.style.display = "none";
+
+      const cpm = getCurrentCpm();
+      const acc = getCurrentAccuracy();
+
+      finalSummary.innerHTML = `<strong>[진짜 끝내기 완료]</strong> 이번 기록 — 타수: <strong>${cpm}타/분</strong>, 정확도: <strong>${acc}%</strong>, 완료 문장: <strong>${idx}개</strong>. 닉네임을 적고 등록하면 등수표에 반영됩니다.`;
+      nicknameInput.value = "";
+      await fetchLeaderboard();
+      renderLeaderboardTable();
+      showOnlyScreen(resultScreen);
+      nicknameInput.focus();
+      statusMsg.textContent = "닉네임을 입력해 등수를 등록해 보세요.";
+    }
+
+    function renderLeaderboardTable() {
+      const sorted = sortAndTrimEntries(leaderboard);
+      if (sorted.length === 0) {
+        rankTbody.innerHTML = `<tr><td colspan="5">아직 등록된 기록이 없습니다. 첫 번째 기록을 남겨보세요!</td></tr>`;
+        return;
+      }
+
+      rankTbody.innerHTML = sorted
+        .map((entry, i) => {
+          const medal = i === 0 ? "1위 ★" : `${i + 1}위`;
+          return `
+            <tr>
+              <td><strong>${medal}</strong></td>
+              <td>${escapeHtml(entry.nickname)}</td>
+              <td><strong>${entry.cpm}</strong>타/분</td>
+              <td>${entry.accuracy}%</td>
+              <td>${escapeHtml(entry.topic)} (${escapeHtml(entry.toneLabel)})</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function savePreferences() {
+      try {
+        localStorage.setItem(PREFERENCES_KEY, JSON.stringify({
+          tone: selectedTone,
+          topic: interestInput.value.trim().slice(0, 40)
+        }));
+      } catch (e) {}
+    }
+
+    function loadPreferences() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null");
+        if (!saved) return;
+        if (Object.prototype.hasOwnProperty.call(TONE_LABELS, saved.tone)) {
+          selectedTone = saved.tone;
+          document.querySelectorAll(".tone-btn").forEach((el) => {
+            el.classList.toggle("active", el.dataset.tone === selectedTone);
+          });
+        }
+        interestInput.value = String(saved.topic || "").slice(0, 40);
+      } catch (e) {}
+    }
+
+    toneGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tone-btn");
+      if (!btn) return;
+      selectedTone = btn.dataset.tone;
+      document.querySelectorAll(".tone-btn").forEach((el) => {
+        el.classList.toggle("active", el === btn);
+      });
+      savePreferences();
+      statusMsg.textContent = `"${TONE_LABELS[selectedTone]}" 말투 선택됨`;
+    });
+
+    interestInput.addEventListener("input", savePreferences);
+
+    btnStart.addEventListener("click", () => startNewGame(interestInput.value));
+    interestInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startNewGame(interestInput.value);
+    });
+
+    typeInput.addEventListener("input", () => {
+      recordActiveTypingTime();
+      renderCurrentLine();
+      updateStats();
+    });
+
+    typeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitLine();
+      }
+    });
+
+    btnMoreLines.addEventListener("click", () => addMoreLines(8));
+    btnReallyEnd.addEventListener("click", finishGameReally);
+
+    btnSaveScore.addEventListener("click", async () => {
+      if (btnSaveScore.disabled) return;
+      btnSaveScore.disabled = true;
+      btnSaveScore.textContent = "등록 중...";
+      const typedNick = nicknameInput.value.trim();
+      const nick = typedNick || "익명";
+      const entry = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        nickname: nick,
+        cpm: getCurrentCpm(),
+        accuracy: getCurrentAccuracy(),
+        topic: topic || "자유 주제",
+        toneLabel: topic ? TONE_LABELS[selectedTone] : "-",
+        createdAt: Date.now()
+      };
+      const ok = await postScoreEntry(entry);
+      renderLeaderboardTable();
+      if (ok) {
+        nicknameInput.value = "";
+        statusMsg.textContent = hasSharedDb
+          ? `"${nick}" 이름으로 공용 등수표에 ${entry.cpm}타/분 기록을 등록했습니다.`
+          : "공용 DB 주소가 아직 설정되지 않았습니다. 이 기록은 현재 기기에만 저장되었습니다.";
+      }
+      btnSaveScore.disabled = false;
+      btnSaveScore.textContent = "이 기록으로 등수 등록";
+    });
+
+    btnRefreshRank.addEventListener("click", async () => {
+      await fetchLeaderboard();
+      renderLeaderboardTable();
+      statusMsg.textContent = "등수표를 새로고침했습니다.";
+    });
+
+    btnPlayAgainSame.addEventListener("click", () => {
+      showOnlyScreen(startScreen);
+      interestInput.value = "";
+      interestInput.focus();
+      statusMsg.textContent = "새 말투나 관심사로 다시 시작해 보세요.";
+    });
+
+    btnShowRank.addEventListener("click", async () => {
+      await fetchLeaderboard();
+      renderLeaderboardTable();
+      finalSummary.innerHTML = `<strong>[플레이어 등수표]</strong> 현재 기록된 타수 순위입니다. 게임을 마친 뒤 언제든 새 닉네임으로 추가할 수 있습니다.`;
+      showOnlyScreen(resultScreen);
+      statusMsg.textContent = "등수표를 보고 있습니다.";
+    });
+
+    btnToggleEditor.addEventListener("click", () => {
+      linesTextarea.value = lines.join("\n");
+      editorPanel.classList.toggle("open");
+    });
+
+    btnSaveLines.addEventListener("click", () => {
+      const nextLines = linesTextarea.value
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (nextLines.length === 0) {
+        statusMsg.textContent = "최소 한 줄 이상의 문장이 필요합니다.";
+        return;
+      }
+      lines = nextLines;
+      idx = 0;
+      continueBox.style.display = "none";
+      typeInput.disabled = false;
+      typeInput.value = "";
+      editorPanel.classList.remove("open");
+      showOnlyScreen(gameScreen);
+      renderCurrentLine();
+      updateStats();
+      statusMsg.textContent = `문장 ${lines.length}개가 반영되었습니다.`;
+    });
+
+    btnReset.addEventListener("click", () => {
+      showOnlyScreen(startScreen);
+      interestInput.value = "";
+      interestInput.focus();
+      statusMsg.textContent = "말투를 고르고 관심사를 입력해 주세요.";
+    });
+
+    loadPreferences();
+    updateStorageLabel();
+    fetchLeaderboard().then(renderLeaderboardTable);
+
+    /*
+      Firebase Realtime Database 무료 설정 예시 (Firebase Console > Realtime Database > Rules)
+
+      {
+        "rules": {
+          "retro_typing_leaderboard": {
+            ".read": true,
+            ".write": false,
+            "$entryId": {
+              ".write": "!data.exists()",
+              ".validate": "newData.hasChildren(['id','nickname','cpm','accuracy','topic','toneLabel','createdAt'])",
+              "id": { ".validate": "newData.isString() && newData.val().length <= 80" },
+              "nickname": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+              "cpm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000" },
+              "accuracy": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+              "topic": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "toneLabel": { ".validate": "newData.isString() && newData.val().length <= 20" },
+              "createdAt": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+
+      참고: 누구나 읽고 기록을 추가할 수 있는 공개 등수표입니다.
+      기존 기록 수정/삭제는 막았지만, 익명 등록 자체를 완전히 차단하는 인증 시스템은 아닙니다.
+      실명, 이메일, 학교, 연락처 등 개인정보를 닉네임이나 주제에 입력하지 마세요.
+    */
+  </script>
+</body>
+</html>
